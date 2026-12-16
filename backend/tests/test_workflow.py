@@ -34,22 +34,34 @@ def test_vercel_settings_default_to_ephemeral_demo_database(monkeypatch):
     assert Settings(_env_file=None).database_url == VERCEL_DEMO_DATABASE_URL
 
 
-def test_vercel_demo_runtime_seeds_data_without_starting_scheduler(monkeypatch):
+def test_vercel_demo_runtime_seeds_and_serves_api_without_scheduler(monkeypatch):
     from fastapi.testclient import TestClient
 
-    from app import main, seed
+    from app import database, main
 
-    initialized = []
-    monkeypatch.setenv("VERCEL", "1")
-    monkeypatch.setattr(main.settings, "database_url", VERCEL_DEMO_DATABASE_URL)
-    monkeypatch.setattr(seed, "seed_demo_data", lambda: initialized.append("seeded"))
-    monkeypatch.setattr(main, "create_database", lambda: initialized.append("created"))
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    previous_engine = database.engine
+    database.engine = engine
+    database.SessionLocal.configure(bind=engine)
+    monkeypatch.setattr(main.settings, "database_url", "sqlite://")
+    monkeypatch.setattr(main, "VERCEL_DEMO_DATABASE_URL", "sqlite://")
+    monkeypatch.setattr(main, "is_vercel_runtime", lambda: True)
     monkeypatch.setattr(main.scheduler, "start", lambda: pytest.fail("scheduler must not start on Vercel"))
 
-    with TestClient(main.app):
-        pass
+    try:
+        with TestClient(main.app) as client:
+            assert client.get("/api/health").json() == {"status": "ok"}
+            assert len(client.get("/api/patients").json()) == 4
+            assert len(client.get("/api/tasks").json()) == 4
+    finally:
+        database.engine = previous_engine
+        database.SessionLocal.configure(bind=previous_engine)
+        engine.dispose()
 
-    assert initialized == ["seeded"]
 
 
 @pytest.fixture

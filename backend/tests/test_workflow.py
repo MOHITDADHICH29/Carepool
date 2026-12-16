@@ -24,6 +24,32 @@ from app.models import (
     TriggerType,
 )
 from app.schemas import PatientOut, ResolveEscalationIn, TriageIntent, TriageResult
+from app.settings import Settings, VERCEL_DEMO_DATABASE_URL
+
+
+def test_vercel_settings_default_to_ephemeral_demo_database(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    assert Settings(_env_file=None).database_url == VERCEL_DEMO_DATABASE_URL
+
+
+def test_vercel_demo_runtime_seeds_data_without_starting_scheduler(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app import main, seed
+
+    initialized = []
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setattr(main.settings, "database_url", VERCEL_DEMO_DATABASE_URL)
+    monkeypatch.setattr(seed, "seed_demo_data", lambda: initialized.append("seeded"))
+    monkeypatch.setattr(main, "create_database", lambda: initialized.append("created"))
+    monkeypatch.setattr(main.scheduler, "start", lambda: pytest.fail("scheduler must not start on Vercel"))
+
+    with TestClient(main.app):
+        pass
+
+    assert initialized == ["seeded"]
 
 
 @pytest.fixture

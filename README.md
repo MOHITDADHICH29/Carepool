@@ -12,7 +12,7 @@ CarePool is a clinic follow-up workflow prototype for coordinating post-visit ch
 
 > **Clinical safety:** This is a workflow demonstration, not a medical device and not a substitute for clinical judgment. It does not diagnose or prescribe. Red-flag replies receive an immediate-care message and are escalated for human review. All seeded patient records are fictional. Do not use real patient data without appropriate clinical, privacy, security, consent, and regulatory review.
 
-> **Live API status:** The frontend page responded when checked on 2026-12-17, but `GET /api/health` and `GET /api/patients` on the live deployment returned HTTP 500. The live URL is included for evaluation, but live end-to-end API behavior should be treated as **not verified** until the HTTP 500 is diagnosed and resolved. Use the local setup below to run the complete workflow.
+> **Live deployment:** The frontend is available at the URL above. The backend uses a temporary SQLite demo database on Vercel when `DATABASE_URL` is not configured; this is suitable only for evaluation and does not provide durable or shared state.
 
 > **Branding note:** The repository/project name is CarePool. The current frontend header and HTML page title still display “careloop”.
 
@@ -278,8 +278,8 @@ The frontend calls the backend through same-origin `/api`; no internal service b
 
 ### Deployment requirements and current limitations
 
-- **Persistence:** SQLite is the local default and is not durable storage for serverless functions. Configure `DATABASE_URL` in Vercel to a persistent PostgreSQL database using a SQLAlchemy URL such as `postgresql+psycopg://...`. The PostgreSQL driver is included in `backend/requirements.txt`; the database provider is **TBD** and no live connection has been verified.
-- **Scheduled work:** APScheduler runs in-process and is suitable for local evaluation, not dependable serverless scheduling. An external scheduler/worker was selected for deployment, but its integration and trigger endpoint are **TBD** in this repository.
+- **Persistence:** When `VERCEL=1` and `DATABASE_URL` is unset, the backend uses `/tmp/carepool-demo.db` and seeds the fictional cohort so the demo routes can start. This file is temporary, instance-local, and may be reset; it is not suitable for real patient or durable workflow data. Configure `DATABASE_URL` in Vercel to a persistent PostgreSQL database using a SQLAlchemy URL such as `postgresql+psycopg://...`. The PostgreSQL driver is included in `backend/requirements.txt`; the database provider is **TBD** and no live connection has been verified. A configured database is not automatically seeded by the demo fallback.
+- **Scheduled work:** APScheduler runs locally and is disabled when `VERCEL=1`; an external scheduler/worker was selected for deployment, but its integration and trigger endpoint are **TBD** in this repository.
 - **No authentication:** API routes do not implement user authentication, authorization, or role checks. The “staff” and “patient” modes are interface views only.
 - **No real messaging integration:** WhatsApp, SMS, and voice are simulated channels; no messages are sent to patients.
 - **Rescheduling is proposal-only:** The workflow searches for a non-colliding slot and records a proposal. It does not book or confirm the appointment.

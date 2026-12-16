@@ -41,7 +41,7 @@ from app.schemas import (
     TriageResult,
     TriggerOut,
 )
-from app.settings import settings
+from app.settings import VERCEL_DEMO_DATABASE_URL, is_vercel_runtime, settings
 
 logger = logging.getLogger("clinic_followup")
 scheduler = BackgroundScheduler(timezone="UTC")
@@ -138,10 +138,19 @@ def run_due_tasks() -> int:
     return triggered
 
 
+def _initialize_database() -> None:
+    if is_vercel_runtime() and settings.database_url == VERCEL_DEMO_DATABASE_URL:
+        from app.seed import seed_demo_data
+
+        seed_demo_data()
+    else:
+        create_database()
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    create_database()
-    if not scheduler.running:
+    _initialize_database()
+    if not is_vercel_runtime() and not scheduler.running:
         scheduler.add_job(
             run_due_tasks,
             trigger=IntervalTrigger(seconds=max(5, settings.scheduler_interval_seconds)),

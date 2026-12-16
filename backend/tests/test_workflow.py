@@ -386,6 +386,9 @@ def test_api_returns_ui_fields_filters_tasks_and_honors_safety_lock(db, monkeypa
     monkeypatch.setattr(main.settings, "scheduler_interval_seconds", 120)
     try:
         with TestClient(main.app) as client:
+            assert client.get("/api/health").json() == {"status": "ok"}
+            assert client.get("/api/docs").status_code == 200
+            assert client.get("/api/openapi.json").status_code == 200
             patient = client.get("/api/patients").json()[0]
             assert {"full_name", "age", "gender", "preferred_language", "condition_category", "risk_tier"} <= patient.keys()
             task = client.get("/api/tasks").json()[0]

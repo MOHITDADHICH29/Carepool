@@ -163,6 +163,9 @@ app = FastAPI(
     version="1.0.0",
     description="Fictional workflow-support demo; not a medical device or substitute for clinical judgment.",
     lifespan=lifespan,
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -534,6 +537,6 @@ def list_audit_logs(
     return [_serialize_audit(entry) for entry in rows]
 
 
-@app.get("/health")
+@app.get("/api/health")
 def health():
     return {"status": "ok"}

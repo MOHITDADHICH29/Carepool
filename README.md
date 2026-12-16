@@ -49,7 +49,7 @@ python -m app.seed
 uvicorn app.main:app --reload
 ```
 
-The API is available at `http://localhost:8000`; interactive documentation is at `http://localhost:8000/docs`. The SQLite database is created as `backend/clinic_followup.db`. The app creates its schema on startup; run the seed command to load the fictional demo cohort.
+The API is available at `http://localhost:8000`; interactive documentation is at `http://localhost:8000/api/docs`, and health is at `http://localhost:8000/api/health`. The SQLite database is created as `backend/clinic_followup.db`. The app creates its schema on startup; run the seed command to load the fictional demo cohort.
 
 In another terminal:
 
@@ -59,7 +59,17 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal. The frontend defaults to `http://localhost:8000/api`; set `VITE_API_BASE_URL` before starting Vite to use a different API base URL.
+Open the Vite URL printed in the terminal. The frontend uses the same-origin `/api` path; Vite proxies it to `http://localhost:8000` during local development. Set `VITE_API_BASE_URL` before starting Vite to use a different API base URL.
+
+## Deploy on Vercel
+
+The root `vercel.json` defines two services: `backend` (FastAPI, rooted at `backend/`) and `frontend` (Vite, rooted at `frontend/`). Requests under `/api/*` are routed to the backend; all other paths go to the frontend. The API docs and health check are under `/api/docs` and `/api/health` so they follow the same public route.
+
+The browser calls the API through the same-origin `/api` path, so there is no service-to-service call and no Vercel service binding. Do not put an internal service URL into `VITE_API_BASE_URL`; Vite embeds that value in browser assets at build time.
+
+Before deploying, configure `DATABASE_URL` in the Vercel project to point to a persistent PostgreSQL service using a `postgresql+psycopg://...` SQLAlchemy URL. The local SQLite file is ephemeral in serverless functions and must not be used for durable patient, task, or audit state. Configure `MOCK_LLM=true` for offline/demo behavior, or set the provider and API key through Vercel environment variables for an approved integration. Seed any initial records through a controlled one-time process after configuring the database; do not seed during frontend or function builds.
+
+The in-process APScheduler is suitable for local development but is not a reliable serverless scheduler: Vercel may start multiple function instances or freeze them between requests. Reliable scheduled follow-ups need an external scheduler/worker or an authenticated Vercel Cron integration; this repository does not configure that trigger.
 
 ## AI configuration
 

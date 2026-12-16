@@ -114,6 +114,7 @@ Carepool/
 ├── vercel.json
 ├── backend/
 │   ├── .env.example
+│   ├── index.py
 │   ├── requirements.txt
 │   ├── app/
 │   │   ├── __init__.py
@@ -271,7 +272,7 @@ npm run build
 
 The root `vercel.json` defines two services:
 
-- `backend`: FastAPI service rooted at `backend/`, publicly routed under `/api/*`.
+- `backend`: FastAPI service rooted at `backend/`, with `index.py` exporting `app.main:app`, publicly routed under `/api/*`.
 - `frontend`: Vite service rooted at `frontend/`, receives all other paths.
 
 The frontend calls the backend through same-origin `/api`; no internal service binding is configured or needed. The live URL provided for this project is [https://carepool-six.vercel.app/](https://carepool-six.vercel.app/).

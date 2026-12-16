@@ -34,6 +34,15 @@ def test_vercel_settings_default_to_ephemeral_demo_database(monkeypatch):
     assert Settings(_env_file=None).database_url == VERCEL_DEMO_DATABASE_URL
 
 
+def test_vercel_settings_redirect_sqlite_database_to_writable_location(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+
+    assert (
+        Settings(database_url="sqlite:///./clinic_followup.db", _env_file=None).database_url
+        == VERCEL_DEMO_DATABASE_URL
+    )
+
+
 def test_vercel_demo_runtime_seeds_and_serves_api_without_scheduler(monkeypatch):
     from fastapi.testclient import TestClient
 
@@ -61,6 +70,13 @@ def test_vercel_demo_runtime_seeds_and_serves_api_without_scheduler(monkeypatch)
         database.engine = previous_engine
         database.SessionLocal.configure(bind=previous_engine)
         engine.dispose()
+
+
+def test_vercel_entrypoint_exports_fastapi_app():
+    import index
+    from app.main import app
+
+    assert index.app is app
 
 
 
